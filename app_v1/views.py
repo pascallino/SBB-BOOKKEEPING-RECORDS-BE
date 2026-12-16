@@ -235,7 +235,13 @@ class login(APIView):
         response = Response(
             {
                 "message": "Login successful",
-                "access": str(token)
+                "access": str(token),
+                "userid": str(user.userid),
+                "email": user.email,
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "platform_role": getattr(user, "platform_role", None),
+                "created_at": user.created_at
             },
             status=status.HTTP_200_OK
         )
