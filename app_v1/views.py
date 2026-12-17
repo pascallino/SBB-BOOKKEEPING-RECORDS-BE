@@ -234,7 +234,7 @@ class login(APIView):
         token["email"] = user.email
         response = Response(
             {
-                "message": "Login successful",
+                "message": "Login succeeded",
                 "access": str(token),
                 "userid": str(user.userid),
                 "email": user.email,
