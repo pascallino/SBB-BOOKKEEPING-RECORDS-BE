@@ -3,7 +3,8 @@ from rest_framework.permissions import AllowAny
 from django.shortcuts import render
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from .models import Business, User, Income, Invoice, Customer, Expense, Vendor, Plan, Subscription, Business, BusinessMember
+from django.conf import settings
+from .models import Business, User, Income, Invoice, Customer, Expense, Vendor, Plan, Subscription, Business, BusinessMember, SubscriptionPayment
 from uuid import uuid4
 from rest_framework import status
 from rest_framework_simplejwt.tokens import AccessToken
@@ -32,7 +33,112 @@ PUT    SBB/v1/api/auth/profile/ """
 
 import uuid
 
+from datetime import datetime, timedelta
+from uuid import uuid4
 
+from django.conf import settings
+
+from .models import (
+    Plan,
+    Subscription,
+    SubscriptionPayment
+)
+
+
+def create_test_subscription(user, business):
+
+    # Allow dummy data only in the test environment
+    if not getattr(settings, "ENABLE_TEST_SIGNUP_DATA", False):
+        return None
+
+    now = datetime.utcnow()
+
+    # ----------------------------------------
+    # 1. Create or retrieve dummy plan
+    # ----------------------------------------
+
+    plan = Plan.objects(
+        planid="PLAN-TEST01"
+    ).first()
+
+    if not plan:
+
+        plan = Plan(
+            planid="PLAN-TEST01",
+            name="Test Premium Plan",
+            price=10.00,
+            billing_cycle="monthly",
+            max_customers=1000,
+            max_invoices=1000,
+            max_users=10,
+            active=True,
+            created_at=now
+        )
+
+        plan.save()
+
+    # ----------------------------------------
+    # 2. Create dummy subscription
+    # ----------------------------------------
+
+    subscription = Subscription.objects(
+        businessid=business,
+        status="active"
+    ).first()
+
+    if not subscription:
+
+        subscription = Subscription(
+            subscriptionid=f"SUB-{uuid4().hex[:8].upper()}",
+            businessid=business,
+            planid=plan,
+            status="active",
+            start_date=now,
+            end_date=now + timedelta(days=30),
+            created_at=now,
+            updated_at=now
+        )
+
+        subscription.save()
+
+    # Do not create dummy payments for real subscriptions
+    if subscription.planid != plan:
+        return None
+
+    # ----------------------------------------
+    # 3. Create dummy subscription payment
+    # ----------------------------------------
+
+    payment = SubscriptionPayment.objects(
+        subscriptionid=subscription
+    ).first()
+
+    if not payment:
+
+        payment = SubscriptionPayment(
+            paymentid=f"PAY-{uuid4().hex[:8].upper()}",
+            userid=user,
+            subscriptionid=subscription,
+            amount=plan.price,
+            payment_method="test",
+            transaction_reference=(
+                f"TEST-TXN-{uuid4().hex[:12].upper()}"
+            ),
+            status="success",
+            created_at=now
+        )
+
+        payment.save()
+
+    # ----------------------------------------
+    # 4. Return created records
+    # ----------------------------------------
+
+    return {
+        "plan": plan,
+        "subscription": subscription,
+        "payment": payment
+    }
 
 class RegisterBusiness(APIView):
 
@@ -152,6 +258,7 @@ class RegisterBusiness(APIView):
             )
 
             member.save()
+            create_test_subscription(user, business)
 
             # --------------------------------
             # Response
