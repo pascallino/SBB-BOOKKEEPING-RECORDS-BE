@@ -47,10 +47,6 @@ from .models import (
 
 def create_test_subscription(user, business):
 
-    # Allow dummy data only in the test environment
-    if not getattr(settings, "ENABLE_TEST_SIGNUP_DATA", False):
-        return None
-
     now = datetime.utcnow()
 
     # ----------------------------------------
