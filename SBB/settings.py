@@ -171,4 +171,4 @@ REST_FRAMEWORK = {
     "rest_framework.permissions.IsAuthenticated",
 ),
 }
- 
+ENABLE_TEST_SIGNUP_DATA = True
